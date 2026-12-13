@@ -67,6 +67,22 @@ export default class Dom<T extends HTMLElement = HTMLElement>
 	static create = create;
 
 	/**
+	 * Get the element that has focus. Unlike `document.activeElement` this
+	 * will look into open shadow roots, rather than giving the shadow host.
+	 *
+	 * @returns The focused element, or `null` if there isn't one
+	 */
+	static activeElement = function (): HTMLElement | null {
+		let active = external('doc').activeElement as HTMLElement | null;
+
+		while (active && active.shadowRoot && active.shadowRoot.activeElement) {
+			active = active.shadowRoot.activeElement as HTMLElement;
+		}
+
+		return active;
+	};
+
+	/**
 	 * Non-DOM event listener. Add an event listener with no document.
 	 *
 	 * @param name Event name
@@ -925,7 +941,7 @@ export default class Dom<T extends HTMLElement = HTMLElement>
 			return false;
 		}
 
-		return external('doc').body.contains(this[0]);
+		return external('doc').body.contains(outerHost(this[0]));
 	}
 
 	/**
@@ -1806,6 +1822,24 @@ function normaliseEventParams(name?: string, arg2?: any, arg3?: any) {
 	};
 }
 
+/**
+ * Get the outermost shadow host of an element inside a shadow root (they can be
+ * nested), or the element itself if it isn't inside one.
+ *
+ * @param el Element
+ * @returns The outermost shadow host or the element
+ */
+export function outerHost(el: Node): Node {
+	let root = el.getRootNode ? el.getRootNode() : null;
+
+	while (root && (root as ShadowRoot).host) {
+		el = (root as ShadowRoot).host;
+		root = el.getRootNode();
+	}
+
+	return el;
+}
+
 function documentOrder(a: HTMLElement, b: HTMLElement) {
 	if (a === b) {
 		return 0;
@@ -1815,10 +1849,10 @@ function documentOrder(a: HTMLElement, b: HTMLElement) {
 
 	if (position & Node.DOCUMENT_POSITION_DISCONNECTED) {
 		// One is disconnected - find which
-		if (external('doc').body.contains(a)) {
+		if (external('doc').body.contains(outerHost(a))) {
 			return -1;
 		}
-		else if (external('doc').body.contains(b)) {
+		else if (external('doc').body.contains(outerHost(b))) {
 			return 1;
 		}
 

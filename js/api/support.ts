@@ -187,12 +187,28 @@ export function callbackFire(
 			dt: ctx.api
 		});
 
-		// If not yet attached to the document, trigger the event
-		// on the body directly to sort of simulate the bubble
-		if (bubbles && table.closest('body').count() === 0) {
-			Dom.s('body').trigger(eventName + '.dt', bubbles, args, {
-				dt: ctx.api
-			});
+		if (bubbles) {
+			let node: Node = table.get(0);
+			let root = node.getRootNode ? node.getRootNode() : null;
+
+			// Events don't bubble out of a shadow root - continue the bubble
+			// from the shadow host, like the browser does for native events
+			while (root && (root as ShadowRoot).host) {
+				node = (root as ShadowRoot).host;
+				root = node.getRootNode();
+
+				Dom.s(node as HTMLElement).trigger(eventName + '.dt', bubbles, args, {
+					dt: ctx.api
+				});
+			}
+
+			// If not yet attached to the document, trigger the event
+			// on the body directly to sort of simulate the bubble
+			if (Dom.s(node as HTMLElement).closest('body').count() === 0) {
+				Dom.s('body').trigger(eventName + '.dt', bubbles, args, {
+					dt: ctx.api
+				});
+			}
 		}
 
 		ret.push(result[0]);

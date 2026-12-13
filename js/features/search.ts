@@ -141,7 +141,7 @@ register<Partial<IFeatureSearchOptions>>(
 
 		// Update the input elements whenever the table is filtered
 		Dom.s(settings.table).on('search.dt.DT', function (ev, s) {
-			if (settings === s && filterEl.get(0) !== document.activeElement) {
+			if (settings === s && filterEl.get(0) !== Dom.activeElement()) {
 				let host = settings.searches[searchName];
 
 				filterEl.val(textValue(host.search));
