@@ -149,9 +149,10 @@ const DataTable = function (selector: string | HTMLElement, options: Options) {
 			 * (from before) then we destroy the old instance by simply deleting
 			 * it. This is under the assumption that the table has been
 			 * destroyed by other methods. Anyone using non-id selectors will
-			 * need to do this manually
+			 * need to do this manually. Tables in different shadow roots can
+			 * share an ID, so a table in another document tree is kept.
 			 */
-			if (s.tableId == tableEl.id) {
+			if (s.tableId == tableEl.id && !inOtherTree(s.table, tableEl)) {
 				allSettings.splice(i, 1);
 				break;
 			}
@@ -593,6 +594,23 @@ util.external(DataTable);
 // required as it registers the plugin functions on the .fn object.
 if (typeof window !== 'undefined' && (window as any).jQuery) {
 	util.external((window as any).jQuery);
+}
+
+/**
+ * Check if an element is in a different document tree (document or shadow
+ * root) than another one. Elements which are not connected, and browsers
+ * without `getRootNode()`, are treated as being in the same tree.
+ *
+ * @param a Element to check
+ * @param b Element to compare with
+ * @returns `true` if `a` is connected and in another tree than `b`
+ */
+function inOtherTree(a: HTMLElement, b: HTMLElement) {
+	if (!a.getRootNode || !a.isConnected) {
+		return false;
+	}
+
+	return a.getRootNode() !== b.getRootNode();
 }
 
 export default DataTable;
